@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Health Tracker Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap');
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .card { background: white; border-radius: 1.25rem; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .nav-btn.active { color: #3b82f6; border-bottom: 2px solid #3b82f6; }
+        .symptom-active {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+        input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
+    </style>
+</head>
+<body class="pb-24">
+    <!-- Navigation Tab -->
+    <nav class="fixed top-0 left-0 right-0 bg-white shadow-sm z-50 flex justify-around border-b">
+        <button onclick="switchTab('today')" id="tab-today" class="nav-btn active py-4 px-6 font-medium">บันทึกวันนี้</button>
+        <button onclick="switchTab('history')" id="tab-history" class="nav-btn py-4 px-6 font-medium">ประวัติ/สรุปผล</button>
+    </nav>
+
+    <div class="max-w-md mx-auto p-4 pt-20">
+        
+        <!-- PAGE 1: TODAY -->
+        <div id="page-today">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-xl font-bold text-slate-800">เป้าหมายประจำวัน</h1>
+                    <p id="currentDate" class="text-blue-500 text-sm font-medium"></p>
+                </div>
+                <button onclick="saveToHistory()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm shadow-md active:scale-95 transition">
+                    ส่งบันทึก
+                </button>
+            </div>
+
+            <!-- Progress Card -->
+            <div class="card p-4 mb-6 bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <p class="opacity-80 text-xs">Progress วันนี้</p>
+                        <h2 id="progressPercent" class="text-3xl font-bold">0%</h2>
+                    </div>
+                    <i class="fas fa-chart-line text-4xl opacity-20"></i>
+                </div>
+                <div class="w-full bg-blue-400/30 rounded-full h-1.5 mt-3">
+                    <div id="progressBar" class="bg-white h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <form id="healthForm" class="space-y-4">
+                <!-- Sleep -->
+                <div class="card p-5 border-l-4 border-purple-500">
+                    <h3 class="font-semibold text-purple-700 mb-4 flex items-center text-sm">
+                        <i class="fas fa-moon mr-2"></i> การพักผ่อน (8 ชม.)
+                    </h3>
+                    <div class="space-y-4">
+                        <label class="flex items-center"><input type="checkbox" id="sleep1" onchange="updateUI()" class="rounded border-slate-300"><span class="ml-3 text-slate-700 text-sm">นอนก่อน 23:30 (งดมือถือ)</span></label>
+                        <label class="flex items-center"><input type="checkbox" id="sleep2" onchange="updateUI()" class="rounded border-slate-300"><span class="ml-3 text-slate-700 text-sm">ตื่น 07:30 (หลับครบ 8 ชม.)</span></label>
+                        <label class="flex items-center"><input type="checkbox" id="sleep3" onchange="updateUI()" class="rounded border-slate-300"><span class="ml-3 text-slate-700 text-sm">หนุนหมอนสูงกันกรด</span></label>
+                    </div>
+                </div>
+
+                <!-- Food -->
+                <div class="card p-5 border-l-4 border-green-500">
+                    <h3 class="font-semibold text-green-700 mb-4 flex items-center text-sm">
+                        <i class="fas fa-utensils mr-2"></i> อาหารและการคุมกรด
+                    </h3>
+                    <div class="space-y-4">
+                        <label class="flex items-center"><input type="checkbox" id="food1" onchange="updateUI()" class="rounded border-slate-300"><span class="ml-3 text-slate-700 text-sm">ดื่มน้ำ 2 แก้วหลังตื่น</span></label>
+                        <label class="flex items-center"><input type="checkbox" id="food2" onchange="updateUI()" class="rounded border-slate-300"><span class="ml-3 text-slate-700 text-sm">กินโปรตีน/เลี่ยงของมัน</span></label>
+                        <label class="flex items-center"><input type="checkbox" id="food3" onchange="updateUI()" class="rounded border-slate-300"><span class="ml-3 text-slate-700 text-sm">งดน้ำหวาน/ขนมหวาน</span></label>
+                        <label class="flex items-center"><input type="checkbox" id="food4" onchange="updateUI()" class="rounded border-slate-300"><span class="ml-3 text-slate-700 text-sm">งดมื้อดึก (หลัง 22:00)</span></label>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Symptoms Input -->
+            <div class="mt-6">
+                <p class="text-sm font-semibold text-slate-600 mb-3">วันนี้พบอาการเหล่านี้ไหม? (กดเพื่อระบุ)</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="toggleSymptom('แสบอก', this)" class="symptom-btn p-2 text-[11px] border rounded-lg bg-white text-slate-500 transition">แสบอก/กรดไหลย้อน</button>
+                    <button type="button" onclick="toggleSymptom('ใจสั่น', this)" class="symptom-btn p-2 text-[11px] border rounded-lg bg-white text-slate-500 transition">ใจเต้นแรง/กังวล</button>
+                    <button type="button" onclick="toggleSymptom('เพลีย', this)" class="symptom-btn p-2 text-[11px] border rounded-lg bg-white text-slate-500 transition">เพลียระหว่างกะ</button>
+                    <button type="button" onclick="toggleSymptom('หิวโซ', this)" class="symptom-btn p-2 text-[11px] border rounded-lg bg-white text-slate-500 transition">หิวโซตอนดึก</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: HISTORY & SUMMARY -->
+        <div id="page-history" class="hidden">
+            <h1 class="text-xl font-bold text-slate-800 mb-6">สรุปผลภาพรวม</h1>
+            
+            <!-- Summary Stats -->
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="card p-4 text-center">
+                    <p class="text-[10px] text-slate-400 uppercase">ทำสำเร็จเฉลี่ย</p>
+                    <p id="avgSuccess" class="text-2xl font-bold text-blue-600">0%</p>
+                </div>
+                <div class="card p-4 text-center">
+                    <p class="text-[10px] text-slate-400 uppercase">วันที่บันทึกแล้ว</p>
+                    <p id="totalDays" class="text-2xl font-bold text-slate-700">0 วัน</p>
+                </div>
+            </div>
+
+            <!-- Most Frequent Symptoms -->
+            <div class="card p-5 mb-6">
+                <h3 class="text-sm font-semibold mb-4 border-b pb-2">อาการที่พบบ่อยที่สุด</h3>
+                <div id="symptomStats" class="space-y-2">
+                    <p class="text-xs text-slate-400 italic">เริ่มบันทึกเพื่อดูสถิติ...</p>
+                </div>
+            </div>
+
+            <!-- History List -->
+            <h3 class="text-sm font-semibold mb-3">บันทึกย้อนหลัง</h3>
+            <div id="historyList" class="space-y-3">
+                <!-- List items will be injected here -->
+            </div>
+            
+            <button onclick="clearAllHistory()" class="w-full mt-8 text-xs text-red-400 hover:text-red-600 underline">
+                ล้างประวัติทั้งหมด
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Floating Tip -->
+    <div class="fixed bottom-4 left-4 right-4 bg-white/80 backdrop-blur p-3 rounded-full shadow-lg border border-blue-100 flex items-center justify-center">
+        <i class="fas fa-lightbulb text-yellow-500 mr-2 text-xs"></i>
+        <p id="randomTip" class="text-[10px] text-blue-800 font-medium"></p>
+    </div>
+
+    <script>
+        const HISTORY_KEY = 'health_pro_history';
+        const TODAY_DATA_KEY = 'health_pro_today';
+        let currentSymptoms = [];
+
+        window.onload = function() {
+            updateDateDisplay();
+            loadTodayData();
+            updateUI();
+            renderHistory();
+            showRandomTip();
+        };
+
+        function switchTab(tab) {
+            document.getElementById('page-today').classList.toggle('hidden', tab !== 'today');
+            document.getElementById('page-history').classList.toggle('hidden', tab !== 'history');
+            document.getElementById('tab-today').classList.toggle('active', tab === 'today');
+            document.getElementById('tab-history').classList.toggle('active', tab === 'history');
+            if(tab === 'history') renderHistory();
+        }
+
+        function updateDateDisplay() {
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            document.getElementById('currentDate').textContent = new Intl.DateTimeFormat('th-TH', options).format(new Date());
+        }
+
+        function toggleSymptom(name, btn) {
+            btn.classList.toggle('symptom-active');
+            if (currentSymptoms.includes(name)) {
+                currentSymptoms = currentSymptoms.filter(s => s !== name);
+            } else {
+                currentSymptoms.push(name);
+            }
+            saveTodayData();
+        }
+
+        function updateUI() {
+            const checks = document.querySelectorAll('input[type="checkbox"]');
+            const checked = Array.from(checks).filter(c => c.checked).length;
+            const percent = Math.round((checked / checks.length) * 100);
+            
+            document.getElementById('progressPercent').textContent = percent + '%';
+            document.getElementById('progressBar').style.width = percent + '%';
+            saveTodayData();
+        }
+
+        function saveTodayData() {
+            const checks = Array.from(document.querySelectorAll('input[type="checkbox"]')).map(c => c.checked);
+            const data = { checks, symptoms: currentSymptoms };
+            localStorage.setItem(TODAY_DATA_KEY, JSON.stringify(data));
+        }
+
+        function loadTodayData() {
+            const saved = localStorage.getItem(TODAY_DATA_KEY);
+            if (saved) {
+                const data = JSON.parse(saved);
+                const checks = document.querySelectorAll('input[type="checkbox"]');
+                data.checks.forEach((val, i) => { if(checks[i]) checks[i].checked = val; });
+                currentSymptoms = data.symptoms || [];
+                
+                document.querySelectorAll('.symptom-btn').forEach(btn => {
+                    const name = btn.textContent.split('/')[0].trim();
+                    if(currentSymptoms.some(s => name.includes(s))) btn.classList.add('symptom-active');
+                });
+            }
+        }
+
+        function saveToHistory() {
+            const checks = document.querySelectorAll('input[type="checkbox"]');
+            const checkedCount = Array.from(checks).filter(c => c.checked).length;
+            const percent = Math.round((checkedCount / checks.length) * 100);
+            
+            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            const today = new Date().toLocaleDateString('th-TH');
+
+            // Avoid duplicate for same day (update if exists)
+            const existingIdx = history.findIndex(h => h.date === today);
+            const entry = {
+                date: today,
+                percent,
+                symptoms: [...currentSymptoms],
+                timestamp: new Date().getTime()
+            };
+
+            if (existingIdx >= 0) history[existingIdx] = entry;
+            else history.unshift(entry);
+
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+            alert('บันทึกข้อมูลเรียบร้อยแล้ว! ดูผลได้ที่หน้าประวัติ');
+            switchTab('history');
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            const listContainer = document.getElementById('historyList');
+            const avgEl = document.getElementById('avgSuccess');
+            const totalEl = document.getElementById('totalDays');
+            const symptomStatsContainer = document.getElementById('symptomStats');
+
+            totalEl.textContent = history.length + ' วัน';
+
+            if (history.length === 0) {
+                listContainer.innerHTML = '<p class="text-center text-slate-400 text-xs py-10">ยังไม่มีบันทึกข้อมูล</p>';
+                return;
+            }
+
+            // Calc Average
+            const totalPercent = history.reduce((acc, h) => acc + h.percent, 0);
+            avgEl.textContent = Math.round(totalPercent / history.length) + '%';
+
+            // Calc Symptom Stats
+            const symCounts = {};
+            history.forEach(h => {
+                h.symptoms.forEach(s => {
+                    symCounts[s] = (symCounts[s] || 0) + 1;
+                });
+            });
+            const sortedSymptoms = Object.entries(symCounts).sort((a, b) => b[1] - a[1]);
+            
+            symptomStatsContainer.innerHTML = sortedSymptoms.length ? sortedSymptoms.map(([name, count]) => `
+                <div class="flex justify-between items-center">
+                    <span class="text-xs text-slate-600">${name}</span>
+                    <span class="text-xs font-bold text-red-500">${count} ครั้ง</span>
+                </div>
+            `).join('') : '<p class="text-xs text-slate-400 italic">ไม่มีอาการที่บันทึกไว้</p>';
+
+            // List History
+            listContainer.innerHTML = history.slice(0, 7).map(h => `
+                <div class="card p-4 flex justify-between items-center">
+                    <div>
+                        <p class="text-xs font-bold text-slate-700">${h.date}</p>
+                        <p class="text-[10px] text-slate-400">${h.symptoms.length > 0 ? 'พบ: ' + h.symptoms.join(', ') : 'สุขภาพดี ไร้อาการ'}</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm font-bold ${h.percent > 70 ? 'text-green-500' : 'text-orange-500'}">${h.percent}%</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearAllHistory() {
+            if(confirm('ยืนยันลบประวัติทั้งหมด?')) {
+                localStorage.removeItem(HISTORY_KEY);
+                localStorage.removeItem(TODAY_DATA_KEY);
+                location.reload();
+            }
+        }
+
+        function showRandomTip() {
+            const tips = [
+                "จิบน้ำบ่อยๆ ช่วยลดกรดในกระเพาะนะ",
+                "หัวใจเต้นแรง? ลองหายใจ 4-7-8 สองนาที",
+                "นอนหนุนหมอนสูงช่วยลดกรดไหลย้อนคืนนี้",
+                "โปรตีนในมื้อเช้าช่วยลดความโหยดึกๆ ได้",
+                "อย่าลืมขยับแขนขาเบาๆ ระหว่างกะทำงาน"
+            ];
+            document.getElementById('randomTip').textContent = tips[Math.floor(Math.random() * tips.length)];
+        }
+    </script>
+</body>
+</html>
